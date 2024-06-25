@@ -66,7 +66,8 @@ static std::optional<size_t> GetBufferSizePropertyOverride(log_id_t log_id) {
 static bool isAllowedToOverrideBufferSize() {
     const auto hwType = android::base::GetProperty("ro.hardware.type", "");
     /* Allow automotive and desktop devices to optionally override the default. */
-    return (hwType == "automotive" || hwType == "desktop");
+    const auto enableCustomSize = android::base::GetBoolProperty("ro.logd.enable_custom_size", false);
+    return (hwType == "automotive" || hwType == "desktop" || enableCustomSize);
 }
 
 size_t GetBufferSizeFromProperties(log_id_t log_id) {
