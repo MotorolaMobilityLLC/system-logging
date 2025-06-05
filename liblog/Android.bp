@@ -82,6 +82,84 @@ cc_library_headers {
     },
 }
 
+//Begin Motorola, a7301c, IKSWW-8583 - defined liblog vendor headers
+cc_library_headers {
+    name: "liblog_vendor_headers",
+    vendor_available: true,
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    min_sdk_version: "29",
+    sdk_version: "minimum",
+    native_bridge_supported: true,
+    export_include_dirs: ["include"],
+    system_shared_libs: [],
+    stl: "none",
+    target: {
+        windows: {
+            enabled: true,
+        },
+        linux_bionic: {
+            enabled: true,
+        },
+    },
+}
+
+cc_library {
+    name: "liblog_vendor",
+    vendor: true,
+    srcs: liblog_sources,
+    target: {
+        android: {
+            srcs: liblog_target_sources,
+            sanitize: {
+                address: false,
+            },
+        },
+        android_arm: {
+            ldflags: ["-Wl,--hash-style=both"],
+        },
+    },
+    shared_libs: [
+        "libutils",
+        "libcutils",
+    ],
+    header_libs: [
+        "libbase_headers",
+        "libcutils_headers",
+        "liblog_vendor_headers",
+    ],
+    export_header_lib_headers: ["liblog_vendor_headers"],
+
+    stubs: {
+        symbol_file: "liblog.map.txt",
+        versions: ["29", "30"],
+    },
+
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+        "-Wexit-time-destructors",
+        "-DLIBLOG_LOG_TAG=1006",
+        "-DSNET_EVENT_LOG_TAG=1397638484",
+        "-DANDROID_DEBUGGABLE=0",
+        "-Wno-unguarded-availability", //Bypass API check for __android_log_logd_logger_with_timestamp
+    ],
+    logtags: ["event.logtags"],
+    compile_multilib: "both",
+    product_variables: {
+        debuggable: {
+            cflags: [
+                "-UANDROID_DEBUGGABLE",
+                "-DANDROID_DEBUGGABLE=1",
+            ],
+        },
+    },
+}
+//End Motorola, a7301c, IKSWW-8583 
+
 // Shared and static library for host and device
 // ========================================================
 cc_defaults {
