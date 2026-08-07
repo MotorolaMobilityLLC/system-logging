@@ -67,8 +67,7 @@ static bool isAllowedToOverrideBufferSize() {
     const auto hwType = android::base::GetProperty("ro.hardware.type", "");
     const auto hardware = android::base::GetProperty("ro.hardware", "");
     /* Allow automotive and desktop devices to optionally override the default. */
-    const auto enableCustomSize = android::base::GetBoolProperty("ro.logd.enable_custom_size", false);
-    return (hwType == "automotive" || hardware == "android-desktop" || enableCustomSize);
+    return (hwType == "automotive" || hardware == "android-desktop");
 }
 
 size_t GetBufferSizeFromProperties(log_id_t log_id) {
@@ -86,9 +85,14 @@ size_t GetBufferSizeFromProperties(log_id_t log_id) {
      * problem really is this simple.
      */
     static const bool isDebuggable = android::base::GetBoolProperty("ro.debuggable", false);
-    if (isDebuggable) {
+    /*
+     * If ro.logd.enable_custom_size is true, we always allow setting a custom
+     * log buffer size, bypassing the debuggable build or hardware type checks.
+     */
+    static const bool enableCustomSize = android::base::GetBoolProperty("ro.logd.enable_custom_size", false);
+    if (isDebuggable || enableCustomSize) {
         static const bool mayOverride = isAllowedToOverrideBufferSize();
-        if (mayOverride) {
+        if (mayOverride || enableCustomSize) {
             if (auto size = GetBufferSizePropertyOverride(log_id)) {
                 return *size;
             }
